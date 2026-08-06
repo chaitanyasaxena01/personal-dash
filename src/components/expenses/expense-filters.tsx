@@ -2,8 +2,12 @@
 
 import { Search, X, Filter } from "lucide-react";
 import { useExpenseStore } from "@/store/useExpenseStore";
-import { CATEGORIES, PAYMENT_METHODS } from "@/lib/constants";
-import type { ExpenseCategory, PaymentMethod } from "@/types/expense";
+import { CATEGORIES, CURRENCIES, PAYMENT_METHODS } from "@/lib/constants";
+import type {
+  CurrencyCode,
+  ExpenseCategory,
+  PaymentMethod,
+} from "@/types/expense";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -21,6 +25,7 @@ export function ExpenseFilters() {
     filters.search ||
     filters.categories.length > 0 ||
     filters.paymentMethods.length > 0 ||
+    (filters.currencies?.length ?? 0) > 0 ||
     filters.dateFrom ||
     filters.dateTo ||
     filters.minAmount !== null ||
@@ -38,6 +43,14 @@ export function ExpenseFilters() {
       ? filters.paymentMethods.filter((m) => m !== method)
       : [...filters.paymentMethods, method];
     setFilters({ paymentMethods: next });
+  };
+
+  const toggleCurrency = (code: CurrencyCode) => {
+    const current = filters.currencies ?? [];
+    const next = current.includes(code)
+      ? current.filter((c) => c !== code)
+      : [...current, code];
+    setFilters({ currencies: next });
   };
 
   return (
@@ -185,6 +198,31 @@ export function ExpenseFilters() {
                     aria-pressed={active}
                   >
                     {p.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Currencies</Label>
+            <div className="flex flex-wrap gap-2">
+              {CURRENCIES.map((c) => {
+                const active = (filters.currencies ?? []).includes(c.code);
+                return (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => toggleCurrency(c.code)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-background text-muted-foreground hover:bg-accent"
+                    )}
+                    aria-pressed={active}
+                  >
+                    {c.code}
                   </button>
                 );
               })}

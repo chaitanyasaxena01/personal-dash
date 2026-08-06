@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 export function BudgetProgress() {
   const expenses = useExpenseStore((s) => s.expenses);
   const budget = useExpenseStore((s) => s.budget);
+  const baseCurrency = useExpenseStore((s) => s.settings.baseCurrency);
 
   const { overallSpent, byCategory } = useMemo(() => {
     const now = new Date();
@@ -27,11 +28,11 @@ export function BudgetProgress() {
       isWithinInterval(parseISO(e.date), { start, end })
     );
 
-    const overallSpent = monthExpenses.reduce((s, e) => s + e.amount, 0);
+    const overallSpent = monthExpenses.reduce((s, e) => s + e.amountInBase, 0);
     const byCategory = CATEGORIES.map((c) => {
       const spent = monthExpenses
         .filter((e) => e.category === c.value)
-        .reduce((s, e) => s + e.amount, 0);
+        .reduce((s, e) => s + e.amountInBase, 0);
       const limit = budget.categories[c.value] ?? 0;
       return {
         category: c.value,
@@ -60,7 +61,8 @@ export function BudgetProgress() {
             <div>
               <p className="text-sm font-medium">Overall monthly budget</p>
               <p className="text-xs text-muted-foreground">
-                {formatCurrency(overallSpent)} of {formatCurrency(budget.overall)}
+                {formatCurrency(overallSpent, baseCurrency)} of{" "}
+                {formatCurrency(budget.overall, baseCurrency)}
               </p>
             </div>
             <p
@@ -108,9 +110,9 @@ export function BudgetProgress() {
                       <span className="truncate font-medium">{cat.label}</span>
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {formatCurrency(item.spent)}
+                      {formatCurrency(item.spent, baseCurrency)}
                       {item.limit > 0 && (
-                        <> / {formatCurrency(item.limit)}</>
+                        <> / {formatCurrency(item.limit, baseCurrency)}</>
                       )}
                     </span>
                   </div>

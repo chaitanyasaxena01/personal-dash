@@ -7,10 +7,10 @@ import {
   PiggyBank,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+import { formatCurrency, cn } from "@/lib/utils";
 import type { SummaryStats } from "@/types/expense";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useExpenseStore } from "@/store/useExpenseStore";
 
 interface SummaryCardsProps {
   summary: SummaryStats;
@@ -49,6 +49,8 @@ const cards = [
 ];
 
 export function SummaryCards({ summary, loading }: SummaryCardsProps) {
+  const baseCurrency = useExpenseStore((s) => s.settings.baseCurrency);
+
   if (loading) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -106,7 +108,7 @@ export function SummaryCards({ summary, loading }: SummaryCardsProps) {
                   isNegativeBudget && "text-destructive"
                 )}
               >
-                {formatCurrency(value)}
+                {formatCurrency(value, baseCurrency)}
               </p>
               {isNegativeBudget && (
                 <p className="mt-1 text-xs text-destructive font-medium">

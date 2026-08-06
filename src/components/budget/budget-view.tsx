@@ -4,10 +4,7 @@ import { useMemo } from "react";
 import { parseISO, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
 import { useExpenseStore } from "@/store/useExpenseStore";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/constants";
-import {
-  formatCurrency,
-  getBudgetProgress,
-} from "@/lib/utils";
+import { formatCurrency, getBudgetProgress, cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -18,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { CurrencySettings } from "@/components/settings/currency-settings";
 import type { ExpenseCategory } from "@/types/expense";
 
 export function BudgetView() {
@@ -35,11 +32,11 @@ export function BudgetView() {
     const monthExpenses = expenses.filter((e) =>
       isWithinInterval(parseISO(e.date), { start, end })
     );
-    const overall = monthExpenses.reduce((s, e) => s + e.amount, 0);
+    const overall = monthExpenses.reduce((s, e) => s + e.amountInBase, 0);
     const byCat = {} as Record<ExpenseCategory, number>;
     for (const c of CATEGORIES) byCat[c.value] = 0;
     for (const e of monthExpenses) {
-      byCat[e.category] = (byCat[e.category] ?? 0) + e.amount;
+      byCat[e.category] = (byCat[e.category] ?? 0) + e.amountInBase;
     }
     return { overall, byCat };
   }, [expenses]);
@@ -134,6 +131,8 @@ export function BudgetView() {
           </div>
         </CardContent>
       </Card>
+
+      <CurrencySettings />
 
       <Card>
         <CardHeader>

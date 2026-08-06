@@ -1,4 +1,8 @@
-import type { ExpenseCategory, PaymentMethod } from "@/types/expense";
+import type {
+  CurrencyCode,
+  ExpenseCategory,
+  PaymentMethod,
+} from "@/types/expense";
 
 export const CATEGORIES: {
   value: ExpenseCategory;
@@ -37,6 +41,32 @@ export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
+export const CURRENCIES: {
+  code: CurrencyCode;
+  label: string;
+  symbol: string;
+  locale: string;
+}[] = [
+  { code: "USD", label: "US Dollar", symbol: "$", locale: "en-US" },
+  { code: "EUR", label: "Euro", symbol: "€", locale: "de-DE" },
+  { code: "GBP", label: "British Pound", symbol: "£", locale: "en-GB" },
+  { code: "INR", label: "Indian Rupee", symbol: "₹", locale: "en-IN" },
+  { code: "JPY", label: "Japanese Yen", symbol: "¥", locale: "ja-JP" },
+  { code: "CAD", label: "Canadian Dollar", symbol: "C$", locale: "en-CA" },
+  { code: "AUD", label: "Australian Dollar", symbol: "A$", locale: "en-AU" },
+];
+
+/** Approximate rates: how many units of currency per 1 USD */
+export const DEFAULT_EXCHANGE_RATES: Record<CurrencyCode, number> = {
+  USD: 1,
+  EUR: 0.92,
+  GBP: 0.79,
+  INR: 83.5,
+  JPY: 149.5,
+  CAD: 1.36,
+  AUD: 1.53,
+};
+
 export const CATEGORY_MAP = Object.fromEntries(
   CATEGORIES.map((c) => [c.value, c])
 ) as Record<ExpenseCategory, (typeof CATEGORIES)[number]>;
@@ -45,8 +75,13 @@ export const PAYMENT_METHOD_MAP = Object.fromEntries(
   PAYMENT_METHODS.map((p) => [p.value, p])
 ) as Record<PaymentMethod, (typeof PAYMENT_METHODS)[number]>;
 
+export const CURRENCY_MAP = Object.fromEntries(
+  CURRENCIES.map((c) => [c.code, c])
+) as Record<CurrencyCode, (typeof CURRENCIES)[number]>;
+
 export const DEFAULT_BUDGET = {
   overall: 3000,
+  currency: "USD" as CurrencyCode,
   categories: {
     food: 500,
     transport: 200,
@@ -61,14 +96,31 @@ export const DEFAULT_BUDGET = {
   } as Partial<Record<ExpenseCategory, number>>,
 };
 
+export const DEFAULT_SETTINGS = {
+  baseCurrency: "USD" as CurrencyCode,
+  exchangeRates: { ...DEFAULT_EXCHANGE_RATES },
+};
+
+export const GOAL_COLORS = [
+  "#10b981",
+  "#3b82f6",
+  "#8b5cf6",
+  "#f59e0b",
+  "#ec4899",
+  "#06b6d4",
+];
+
 export const STORAGE_KEYS = {
-  expenses: "personal-dash-expenses",
-  budget: "personal-dash-budget",
+  expenses: "personal-dash-v2",
   theme: "personal-dash-theme",
+  authLocal: "personal-dash-local-user",
 } as const;
 
+/** @deprecated use settings.baseCurrency */
 export const CURRENCY = {
   code: "USD",
   symbol: "$",
   locale: "en-US",
 } as const;
+
+export const RECEIPT_MAX_BYTES = 600_000; // ~600KB after compression

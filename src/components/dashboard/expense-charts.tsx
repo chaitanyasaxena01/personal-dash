@@ -24,9 +24,10 @@ import {
 } from "@/components/ui/card";
 import { CATEGORY_MAP } from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import type { SummaryStats } from "@/types/expense";
+import type { CurrencyCode, SummaryStats } from "@/types/expense";
 import { useTheme } from "next-themes";
 import { useMemo } from "react";
+import { useExpenseStore } from "@/store/useExpenseStore";
 
 interface ExpenseChartsProps {
   summary: SummaryStats;
@@ -37,11 +38,13 @@ function ChartTooltip({
   payload,
   label,
   labelFormatter,
+  currency,
 }: {
   active?: boolean;
   payload?: { value: number; name: string; color?: string }[];
   label?: string;
   labelFormatter?: (label: string) => string;
+  currency: CurrencyCode;
 }) {
   if (!active || !payload?.length) return null;
   return (
@@ -59,7 +62,7 @@ function ChartTooltip({
           />
           {p.name}:{" "}
           <span className="font-medium text-foreground">
-            {formatCurrency(p.value)}
+            {formatCurrency(p.value, currency)}
           </span>
         </p>
       ))}
@@ -69,6 +72,7 @@ function ChartTooltip({
 
 export function ExpenseCharts({ summary }: ExpenseChartsProps) {
   const { resolvedTheme } = useTheme();
+  const baseCurrency = useExpenseStore((s) => s.settings.baseCurrency);
   const isDark = resolvedTheme === "dark";
   const gridColor = isDark ? "#334155" : "#e2e8f0";
   const tickColor = isDark ? "#94a3b8" : "#64748b";
@@ -116,7 +120,7 @@ export function ExpenseCharts({ summary }: ExpenseChartsProps) {
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip content={<ChartTooltip />} />
+                  <Tooltip content={<ChartTooltip currency={baseCurrency} />} />
                   <Legend
                     verticalAlign="bottom"
                     height={36}
@@ -159,7 +163,7 @@ export function ExpenseCharts({ summary }: ExpenseChartsProps) {
                     tickFormatter={(v) => `$${v}`}
                     width={48}
                   />
-                  <Tooltip content={<ChartTooltip />} />
+                  <Tooltip content={<ChartTooltip currency={baseCurrency} />} />
                   <Bar
                     dataKey="amount"
                     name="Spent"
@@ -206,6 +210,7 @@ export function ExpenseCharts({ summary }: ExpenseChartsProps) {
                   <Tooltip
                     content={
                       <ChartTooltip
+                        currency={baseCurrency}
                         labelFormatter={(l) => formatDate(l, "MMM d, yyyy")}
                       />
                     }

@@ -6,6 +6,7 @@ import { useExpenseStore } from "@/store/useExpenseStore";
 import { SummaryCards } from "./summary-cards";
 import { ExpenseCharts } from "./expense-charts";
 import { BudgetProgress } from "./budget-progress";
+import { InsightsPanel } from "./insights-panel";
 import { ExpenseList } from "@/components/expenses/expense-list";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,13 +16,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { downloadCsv, expensesToCsv } from "@/lib/utils";
+import { downloadCsv, expensesToCsv, formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { useMemo } from "react";
 
 export function DashboardView() {
   const expenses = useExpenseStore((s) => s.expenses);
   const budget = useExpenseStore((s) => s.budget);
+  const goals = useExpenseStore((s) => s.goals);
+  const settings = useExpenseStore((s) => s.settings);
   const hydrated = useExpenseStore((s) => s.hydrated);
   const getSummary = useExpenseStore((s) => s.getSummary);
   const loadDemoData = useExpenseStore((s) => s.loadDemoData);
@@ -37,6 +40,10 @@ export function DashboardView() {
     downloadCsv(csv, `expenses-${format(new Date(), "yyyy-MM-dd")}.csv`);
   };
 
+  const goalsOnTrack = goals.filter(
+    (g) => g.currentAmount / g.targetAmount >= 0.5
+  ).length;
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -45,7 +52,10 @@ export function DashboardView() {
             Dashboard
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Overview of your spending, budgets, and trends
+            Spending, budgets, insights · base currency{" "}
+            <span className="font-medium text-foreground">
+              {settings.baseCurrency}
+            </span>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -69,6 +79,14 @@ export function DashboardView() {
 
       <SummaryCards summary={summary} loading={!hydrated} />
 
+      {hydrated && (
+        <InsightsPanel
+          summary={summary}
+          expenses={expenses}
+          baseCurrency={settings.baseCurrency}
+        />
+      )}
+
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2 space-y-4">
           {hydrated ? (
@@ -81,9 +99,41 @@ export function DashboardView() {
             </div>
           )}
         </div>
-        <div className="xl:col-span-1">
+        <div className="xl:col-span-1 space-y-4">
           {hydrated ? (
-            <BudgetProgress />
+            <>
+              <BudgetProgress />
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">Goals snapshot</CardTitle>
+                  <CardDescription>
+                    {goals.length === 0
+                      ? "No goals yet"
+                      : `${goalsOnTrack} of ${goals.length} halfway+`}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {goals.slice(0, 3).map((g) => (
+                    <div
+                      key={g.id}
+                      className="flex justify-between text-sm gap-2"
+                    >
+                      <span className="truncate">{g.name}</span>
+                      <span className="tabular-nums text-muted-foreground shrink-0">
+                        {formatCurrency(g.currentAmount, g.currency)} /{" "}
+                        {formatCurrency(g.targetAmount, g.currency)}
+                      </span>
+                    </div>
+                  ))}
+                  <Link
+                    href="/goals"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline pt-1"
+                  >
+                    Manage goals <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </CardContent>
+              </Card>
+            </>
           ) : (
             <Card className="h-full min-h-[360px] animate-pulse bg-muted/50" />
           )}

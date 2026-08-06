@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { StoreHydration } from "@/components/providers/store-hydration";
+import { AuthProvider } from "@/components/providers/auth-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import "./globals.css";
 
@@ -21,13 +22,15 @@ export const metadata: Metadata = {
     template: "%s · PersonalDash",
   },
   description:
-    "A polished personal finance dashboard with interactive charts, budgets, filters, and CSV export. Built with Next.js, TypeScript, and Recharts.",
+    "Personal finance dashboard with charts, budgets, multi-currency, goals, receipts, recurring expenses, auth, and CSV export. Next.js + TypeScript + Recharts.",
   keywords: [
     "expense tracker",
     "personal finance",
     "budget",
     "dashboard",
     "Next.js",
+    "multi-currency",
+    "savings goals",
   ],
 };
 
@@ -50,7 +53,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <StoreHydration>
-            <AppShell>{children}</AppShell>
+            <AuthProvider>
+              <AppShell>{children}</AppShell>
+            </AuthProvider>
           </StoreHydration>
         </ThemeProvider>
       </body>
