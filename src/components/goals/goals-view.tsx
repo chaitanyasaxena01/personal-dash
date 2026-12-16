@@ -31,6 +31,8 @@ import {
 
 export function GoalsView() {
   const goals = useExpenseStore((s) => s.goals);
+  const expenses = useExpenseStore((s) => s.expenses);
+  const baseCurrency = useExpenseStore((s) => s.settings.baseCurrency);
   const hydrated = useExpenseStore((s) => s.hydrated);
   const addGoal = useExpenseStore((s) => s.addGoal);
   const updateGoal = useExpenseStore((s) => s.updateGoal);
@@ -53,7 +55,7 @@ export function GoalsView() {
       name: "",
       targetAmount: "" as unknown as number,
       currentAmount: 0,
-      currency: "USD",
+      currency: baseCurrency,
       deadline: "",
       notes: "",
     },
@@ -65,7 +67,7 @@ export function GoalsView() {
       name: "",
       targetAmount: "" as unknown as number,
       currentAmount: 0,
-      currency: "USD",
+      currency: baseCurrency,
       deadline: "",
       notes: "",
     });
@@ -118,7 +120,7 @@ export function GoalsView() {
           </p>
         </div>
         <div className="flex gap-2">
-          {goals.length === 0 && (
+          {goals.length === 0 && expenses.length === 0 && (
             <Button variant="secondary" size="sm" onClick={loadDemoData}>
               Load demo data
             </Button>
@@ -282,6 +284,11 @@ export function GoalsView() {
                 step="0.01"
                 {...register("currentAmount")}
               />
+              {errors.currentAmount && (
+                <p className="text-xs text-destructive">
+                  {errors.currentAmount.message}
+                </p>
+              )}
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -298,6 +305,11 @@ export function GoalsView() {
             <div className="space-y-2">
               <Label htmlFor="deadline">Deadline</Label>
               <Input id="deadline" type="date" {...register("deadline")} />
+              {errors.deadline && (
+                <p className="text-xs text-destructive">
+                  {errors.deadline.message}
+                </p>
+              )}
             </div>
           </div>
           <div className="space-y-2">

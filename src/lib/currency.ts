@@ -40,24 +40,38 @@ export function formatCurrency(
   }).format(amount);
 }
 
+export interface LiveRatesResult {
+  rates: Record<CurrencyCode, number>;
+  isFallback: boolean;
+}
+
 /** Try Frankfurter API for live rates; falls back to defaults on failure */
-export async function fetchLiveRates(): Promise<Record<CurrencyCode, number>> {
+export async function fetchLiveRates(): Promise<LiveRatesResult> {
   try {
     const res = await fetch(
       "https://api.frankfurter.app/latest?from=USD&to=EUR,GBP,INR,JPY,CAD,AUD"
     );
     if (!res.ok) throw new Error("rate fetch failed");
-    const data = (await res.json()) as { rates: Record<string, number> };
+    const data = (await res.json()) as { rates?: Record<string, number> };
+    if (!data?.rates || typeof data.rates !== "object") {
+      throw new Error("invalid rate payload");
+    }
     return {
-      USD: 1,
-      EUR: data.rates.EUR ?? DEFAULT_EXCHANGE_RATES.EUR,
-      GBP: data.rates.GBP ?? DEFAULT_EXCHANGE_RATES.GBP,
-      INR: data.rates.INR ?? DEFAULT_EXCHANGE_RATES.INR,
-      JPY: data.rates.JPY ?? DEFAULT_EXCHANGE_RATES.JPY,
-      CAD: data.rates.CAD ?? DEFAULT_EXCHANGE_RATES.CAD,
-      AUD: data.rates.AUD ?? DEFAULT_EXCHANGE_RATES.AUD,
+      rates: {
+        USD: 1,
+        EUR: data.rates.EUR ?? DEFAULT_EXCHANGE_RATES.EUR,
+        GBP: data.rates.GBP ?? DEFAULT_EXCHANGE_RATES.GBP,
+        INR: data.rates.INR ?? DEFAULT_EXCHANGE_RATES.INR,
+        JPY: data.rates.JPY ?? DEFAULT_EXCHANGE_RATES.JPY,
+        CAD: data.rates.CAD ?? DEFAULT_EXCHANGE_RATES.CAD,
+        AUD: data.rates.AUD ?? DEFAULT_EXCHANGE_RATES.AUD,
+      },
+      isFallback: false,
     };
   } catch {
-    return { ...DEFAULT_EXCHANGE_RATES };
+    return {
+      rates: { ...DEFAULT_EXCHANGE_RATES },
+      isFallback: true,
+    };
   }
 }

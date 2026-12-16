@@ -12,7 +12,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { useExpenseStore } from "@/store/useExpenseStore";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/constants";
-import { formatCurrency, getBudgetProgress } from "@/lib/utils";
+import { formatCurrency, getBudgetUsagePercent } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
 export function BudgetProgress() {
@@ -38,14 +38,14 @@ export function BudgetProgress() {
         category: c.value,
         spent,
         limit,
-        pct: getBudgetProgress(spent, limit),
+        pct: getBudgetUsagePercent(spent, limit),
       };
     }).filter((c) => c.limit > 0 || c.spent > 0);
 
     return { overallSpent, byCategory };
   }, [expenses, budget]);
 
-  const overallPct = getBudgetProgress(overallSpent, budget.overall);
+  const overallPct = getBudgetUsagePercent(overallSpent, budget.overall);
 
   return (
     <Card>

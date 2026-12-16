@@ -20,6 +20,7 @@ import { Modal } from "@/components/ui/modal";
 export function ExpensesView() {
   const expenses = useExpenseStore((s) => s.expenses);
   const filters = useExpenseStore((s) => s.filters);
+  const baseCurrency = useExpenseStore((s) => s.settings.baseCurrency);
   const hydrated = useExpenseStore((s) => s.hydrated);
   const getFilteredExpenses = useExpenseStore((s) => s.getFilteredExpenses);
   const clearAllExpenses = useExpenseStore((s) => s.clearAllExpenses);
@@ -33,7 +34,7 @@ export function ExpensesView() {
   }, [expenses, filters, getFilteredExpenses]);
 
   const filteredTotal = useMemo(
-    () => filtered.reduce((s, e) => s + e.amount, 0),
+    () => filtered.reduce((s, e) => s + e.amountInBase, 0),
     [filtered]
   );
 
@@ -92,7 +93,7 @@ export function ExpensesView() {
               {" "}
               · Total{" "}
               <span className="font-semibold text-foreground tabular-nums">
-                {formatCurrency(filteredTotal)}
+                {formatCurrency(filteredTotal, baseCurrency)}
               </span>
             </>
           )}

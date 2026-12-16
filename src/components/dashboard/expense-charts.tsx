@@ -22,7 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { CATEGORY_MAP } from "@/lib/constants";
+import { CATEGORY_MAP, CURRENCY_MAP } from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { CurrencyCode, SummaryStats } from "@/types/expense";
 import { useTheme } from "next-themes";
@@ -73,6 +73,7 @@ function ChartTooltip({
 export function ExpenseCharts({ summary }: ExpenseChartsProps) {
   const { resolvedTheme } = useTheme();
   const baseCurrency = useExpenseStore((s) => s.settings.baseCurrency);
+  const currencySymbol = CURRENCY_MAP[baseCurrency]?.symbol ?? "$";
   const isDark = resolvedTheme === "dark";
   const gridColor = isDark ? "#334155" : "#e2e8f0";
   const tickColor = isDark ? "#94a3b8" : "#64748b";
@@ -160,7 +161,7 @@ export function ExpenseCharts({ summary }: ExpenseChartsProps) {
                     tick={{ fill: tickColor, fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `$${v}`}
+                    tickFormatter={(v) => `${currencySymbol}${v}`}
                     width={48}
                   />
                   <Tooltip content={<ChartTooltip currency={baseCurrency} />} />
@@ -204,7 +205,7 @@ export function ExpenseCharts({ summary }: ExpenseChartsProps) {
                     tick={{ fill: tickColor, fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `$${v}`}
+                    tickFormatter={(v) => `${currencySymbol}${v}`}
                     width={48}
                   />
                   <Tooltip

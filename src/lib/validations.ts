@@ -1,5 +1,32 @@
 import { z } from "zod";
 
+function isValidCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return (
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
+}
+
+function isValidReceiptUrl(value: string): boolean {
+  if (value === "") return true;
+  if (/^data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(value)) {
+    return true;
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 const currencyEnum = z.enum([
   "USD",
   "EUR",
@@ -49,7 +76,8 @@ export const expenseSchema = z.object({
   date: z
     .string()
     .min(1, "Date is required")
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format"),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format")
+    .refine(isValidCalendarDate, "Enter a valid calendar date"),
   paymentMethod: z.enum([
     "cash",
     "credit_card",
@@ -61,7 +89,10 @@ export const expenseSchema = z.object({
   notes: z.string().max(500, "Notes must be 500 characters or less").optional(),
   isRecurring: z.boolean().optional(),
   recurrenceFrequency: z.enum(["weekly", "monthly", "yearly"]).optional(),
-  receiptDataUrl: z.string().optional(),
+  receiptDataUrl: z
+    .string()
+    .refine(isValidReceiptUrl, "Receipt must be a valid image data URL or HTTPS URL")
+    .optional(),
 });
 
 export type ExpenseSchema = z.infer<typeof expenseSchema>;
@@ -88,7 +119,13 @@ export const goalSchema = z.object({
     })
     .pipe(z.number().min(0)),
   currency: currencyEnum,
-  deadline: z.string().optional(),
+  deadline: z
+    .string()
+    .refine(
+      (val) => val === "" || isValidCalendarDate(val),
+      "Enter a valid deadline date"
+    )
+    .optional(),
   notes: z.string().max(300).optional(),
   color: z.string().optional(),
 });

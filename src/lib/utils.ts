@@ -12,7 +12,12 @@ import type {
 } from "@/types/expense";
 import { formatCurrency as formatCurrencyAmount } from "./currency";
 
-export { cn, generateId, getBudgetProgress } from "./utils-core";
+export {
+  cn,
+  generateId,
+  getBudgetProgress,
+  getBudgetUsagePercent,
+} from "./utils-core";
 export { formatCurrency } from "./currency";
 export { computeSummary } from "./analytics";
 
@@ -58,12 +63,20 @@ export function filterExpenses(
 
     if (filters.dateFrom || filters.dateTo) {
       const expenseDate = parseISO(expense.date);
+      if (Number.isNaN(expenseDate.getTime())) return false;
       const from = filters.dateFrom
         ? startOfDay(parseISO(filters.dateFrom))
         : new Date(0);
       const to = filters.dateTo
         ? endOfDay(parseISO(filters.dateTo))
         : new Date(8640000000000000);
+      if (
+        Number.isNaN(from.getTime()) ||
+        Number.isNaN(to.getTime()) ||
+        from > to
+      ) {
+        return false;
+      }
       if (!isWithinInterval(expenseDate, { start: from, end: to })) {
         return false;
       }
@@ -99,25 +112,31 @@ export function expensesToCsv(expenses: Expense[]): string {
   ];
 
   const escape = (value: string) => {
-    if (value.includes(",") || value.includes('"') || value.includes("\n")) {
-      return `"${value.replace(/"/g, '""')}"`;
+    const neutralized = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    if (
+      neutralized.includes(",") ||
+      neutralized.includes('"') ||
+      neutralized.includes("\n") ||
+      neutralized.includes("\r")
+    ) {
+      return `"${neutralized.replace(/"/g, '""')}"`;
     }
-    return value;
+    return neutralized;
   };
 
   const rows = expenses.map((e) =>
     [
-      e.date,
+      escape(e.date),
       escape(e.description),
-      e.category,
+      escape(e.category),
       e.amount.toFixed(2),
-      e.currency,
+      escape(e.currency),
       e.amountInBase.toFixed(2),
-      e.paymentMethod,
+      escape(e.paymentMethod),
       escape(e.notes ?? ""),
       e.isRecurring ? "yes" : "no",
-      e.recurrenceFrequency ?? "",
-      e.seriesId ?? "",
+      escape(e.recurrenceFrequency ?? ""),
+      escape(e.seriesId ?? ""),
       e.receiptDataUrl ? "yes" : "no",
     ].join(",")
   );

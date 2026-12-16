@@ -41,7 +41,7 @@ export function DashboardView() {
   };
 
   const goalsOnTrack = goals.filter(
-    (g) => g.currentAmount / g.targetAmount >= 0.5
+    (g) => g.targetAmount > 0 && g.currentAmount / g.targetAmount >= 0.5
   ).length;
 
   return (

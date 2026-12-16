@@ -1,10 +1,11 @@
-import type { Budget, Expense, Goal } from "@/types/expense";
+import type { AppSettings, Budget, Expense, Goal } from "@/types/expense";
 import { getSupabaseBrowserClient } from "./client";
 
 export type CloudSnapshot = {
   expenses: Expense[];
   budget: Budget;
   goals: Goal[];
+  settings?: AppSettings;
 };
 
 /**

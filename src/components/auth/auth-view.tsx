@@ -51,8 +51,9 @@ export function AuthView() {
       setError(result.error);
       return;
     }
-    if (mode === "signup" && cloud) {
-      setInfo("Check your email to confirm, or continue if confirmations are off.");
+    if (mode === "signup" && "requiresConfirmation" in result && result.requiresConfirmation) {
+      setInfo("Check your email to confirm your account before signing in.");
+      return;
     }
     router.push("/");
   };

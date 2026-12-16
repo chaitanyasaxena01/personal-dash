@@ -4,13 +4,14 @@ import {
   startOfMonth,
   endOfMonth,
   isWithinInterval,
+  subDays,
   subMonths,
   eachDayOfInterval,
   eachMonthOfInterval,
   startOfDay,
 } from "date-fns";
 import { CATEGORY_MAP } from "./constants";
-import { getBudgetProgress } from "./utils-core";
+import { getBudgetUsagePercent } from "./utils-core";
 import type {
   Budget,
   BudgetAlert,
@@ -22,9 +23,9 @@ import type {
 export function computeSummary(
   expenses: Expense[],
   overallBudget: number,
-  budget?: Budget
+  budget?: Budget,
+  now: Date = new Date()
 ): SummaryStats {
-  const now = new Date();
   const monthStart = startOfMonth(now);
   const monthEnd = endOfMonth(now);
   const prevStart = startOfMonth(subMonths(now, 1));
@@ -88,10 +89,11 @@ export function computeSummary(
     };
   });
 
-  const thirtyDaysAgo = startOfDay(subMonths(now, 1));
+  const today = startOfDay(now);
+  const thirtyDaysAgo = subDays(today, 29);
   const days = eachDayOfInterval({
     start: thirtyDaysAgo,
-    end: startOfDay(now),
+    end: today,
   });
   const dailyMap = new Map<string, number>();
   for (const day of days) {
@@ -152,7 +154,7 @@ function buildBudgetAlerts(
   budget?: Budget
 ): BudgetAlert[] {
   const alerts: BudgetAlert[] = [];
-  const overallPct = getBudgetProgress(thisMonth, overallBudget);
+  const overallPct = getBudgetUsagePercent(thisMonth, overallBudget);
 
   if (overallPct >= 100) {
     alerts.push({
@@ -176,13 +178,13 @@ function buildBudgetAlerts(
     for (const [category, data] of categoryMap) {
       const limit = budget.categories[category];
       if (!limit || limit <= 0) continue;
-      const pct = getBudgetProgress(data.amount, limit);
+      const pct = getBudgetUsagePercent(data.amount, limit);
       if (pct >= 100) {
         alerts.push({
           id: `cat-${category}-danger`,
           severity: "danger",
           title: `${CATEGORY_MAP[category].label} over budget`,
-          message: `Spent past the ${CATEGORY_MAP[category].label} limit this month.`,
+          message: `Spent ${pct}% of the ${CATEGORY_MAP[category].label} limit this month.`,
           category,
           progress: pct,
         });

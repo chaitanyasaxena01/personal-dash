@@ -27,10 +27,14 @@ export function CurrencySettings() {
   const refreshRates = async () => {
     setLoading(true);
     setMsg(null);
-    const rates = await fetchLiveRates();
+    const { rates, isFallback } = await fetchLiveRates();
     setExchangeRates(rates);
     setLoading(false);
-    setMsg("Rates updated from Frankfurter API");
+    setMsg(
+      isFallback
+        ? "Could not reach Frankfurter API — using fallback rates"
+        : "Rates updated from Frankfurter API"
+    );
   };
 
   return (

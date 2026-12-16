@@ -29,6 +29,7 @@ export function UserMenu() {
       expenses: snap.expenses,
       budget: snap.budget,
       goals: snap.goals,
+      settings: snap.settings,
     });
     setSyncing(false);
     if (error) setMsg(error);
