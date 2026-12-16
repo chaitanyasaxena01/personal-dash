@@ -65,6 +65,7 @@ function normalizeExpense(
     isRecurring: raw.isRecurring,
     recurrenceFrequency: raw.recurrenceFrequency,
     seriesId: raw.seriesId,
+    recurrenceEndDate: raw.recurrenceEndDate,
     receiptDataUrl: raw.receiptDataUrl,
     createdAt: raw.createdAt ?? new Date().toISOString(),
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
@@ -154,6 +155,7 @@ export const useExpenseStore = create<ExpenseState>()(
               {
                 ...e,
                 ...values,
+                amountInBase: undefined,
                 seriesId: values.isRecurring
                   ? e.seriesId ?? e.id
                   : undefined,
@@ -183,7 +185,10 @@ export const useExpenseStore = create<ExpenseState>()(
 
       setOverallBudget: (amount) =>
         set((state) => ({
-          budget: { ...state.budget, overall: amount },
+          budget: {
+            ...state.budget,
+            overall: Math.max(0, Number.isFinite(amount) ? amount : 0),
+          },
         })),
 
       setCategoryBudget: (category, amount) =>
@@ -192,7 +197,7 @@ export const useExpenseStore = create<ExpenseState>()(
             ...state.budget,
             categories: {
               ...state.budget.categories,
-              [category]: amount,
+              [category]: Math.max(0, Number.isFinite(amount) ? amount : 0),
             },
           },
         })),
@@ -297,6 +302,7 @@ export const useExpenseStore = create<ExpenseState>()(
           expenses: createSeedExpenses(),
           goals: createSeedGoals(),
         });
+        get().recomputeBaseAmounts();
         get().processRecurring();
       },
 
@@ -329,59 +335,51 @@ export const useExpenseStore = create<ExpenseState>()(
     }),
     {
       name: STORAGE_KEYS.expenses,
+      skipHydration: true,
       partialize: (state) => ({
         expenses: state.expenses,
         budget: state.budget,
         goals: state.goals,
         settings: state.settings,
       }),
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        // Migrate legacy expenses missing new fields
-        const settings = state.settings ?? DEFAULT_SETTINGS;
-        const expenses = (state.expenses ?? []).map((e) =>
+      merge: (persisted, current) => {
+        const p = persisted as Partial<ExpenseState> | undefined;
+        const mergedSettings: AppSettings = {
+          ...DEFAULT_SETTINGS,
+          ...(p?.settings ?? {}),
+          exchangeRates: {
+            ...DEFAULT_SETTINGS.exchangeRates,
+            ...(p?.settings?.exchangeRates ?? {}),
+          },
+        };
+        const mergedBudget: Budget = {
+          ...DEFAULT_BUDGET,
+          ...(p?.budget ?? {}),
+          currency: p?.budget?.currency ?? mergedSettings.baseCurrency,
+          categories: {
+            ...DEFAULT_BUDGET.categories,
+            ...(p?.budget?.categories ?? {}),
+          },
+        };
+        const normalizedExpenses = (p?.expenses ?? []).map((e) =>
           normalizeExpense(
             {
               ...e,
               currency: e.currency ?? "USD",
               amount: e.amount,
             },
-            settings
+            mergedSettings
           )
         );
-        state.expenses = expenses;
-        if (!state.goals) state.goals = [];
-        if (!state.settings) state.settings = DEFAULT_SETTINGS;
-        if (state.budget && !state.budget.currency) {
-          state.budget = { ...state.budget, currency: "USD" };
-        }
-        state.setHydrated(true);
-      },
-      merge: (persisted, current) => {
-        const p = persisted as Partial<ExpenseState> | undefined;
         return {
           ...current,
           ...p,
           filters: current.filters,
           hydrated: false,
-          settings: {
-            ...DEFAULT_SETTINGS,
-            ...(p?.settings ?? {}),
-            exchangeRates: {
-              ...DEFAULT_SETTINGS.exchangeRates,
-              ...(p?.settings?.exchangeRates ?? {}),
-            },
-          },
-          budget: {
-            ...DEFAULT_BUDGET,
-            ...(p?.budget ?? {}),
-            categories: {
-              ...DEFAULT_BUDGET.categories,
-              ...(p?.budget?.categories ?? {}),
-            },
-          },
+          settings: mergedSettings,
+          budget: mergedBudget,
           goals: p?.goals ?? [],
-          expenses: p?.expenses ?? [],
+          expenses: normalizedExpenses,
         };
       },
     }

@@ -27,7 +27,7 @@ interface AuthState {
   signUpWithPassword: (
     email: string,
     password: string
-  ) => Promise<{ error?: string }>;
+  ) => Promise<{ error?: string; requiresConfirmation?: boolean }>;
   signInWithGoogle: () => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   initAuthListener: () => () => void;
@@ -95,7 +95,7 @@ export const useAuthStore = create<AuthState>()(
           password,
         });
         if (error) return { error: error.message };
-        if (data.user) {
+        if (data.session && data.user) {
           set({
             user: {
               id: data.user.id,
@@ -103,8 +103,9 @@ export const useAuthStore = create<AuthState>()(
               provider: "supabase",
             },
           });
+          return {};
         }
-        return {};
+        return { requiresConfirmation: true };
       },
 
       signInWithGoogle: async () => {
@@ -183,6 +184,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: STORAGE_KEYS.authLocal,
+      skipHydration: true,
       partialize: (s) => ({
         user: s.user?.provider === "local" ? s.user : null,
         lastSyncAt: s.lastSyncAt,

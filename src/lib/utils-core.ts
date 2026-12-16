@@ -12,7 +12,12 @@ export function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
+export function getBudgetUsagePercent(spent: number, budget: number): number {
+  if (spent <= 0) return 0;
+  if (budget <= 0) return 100;
+  return Math.round((spent / budget) * 100);
+}
+
 export function getBudgetProgress(spent: number, budget: number): number {
-  if (budget <= 0) return spent > 0 ? 100 : 0;
-  return Math.min(100, Math.round((spent / budget) * 100));
+  return Math.min(100, getBudgetUsagePercent(spent, budget));
 }

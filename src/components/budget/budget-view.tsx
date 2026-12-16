@@ -3,8 +3,8 @@
 import { useMemo } from "react";
 import { parseISO, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
 import { useExpenseStore } from "@/store/useExpenseStore";
-import { CATEGORIES, CATEGORY_MAP } from "@/lib/constants";
-import { formatCurrency, getBudgetProgress, cn } from "@/lib/utils";
+import { CATEGORIES, CATEGORY_MAP, CURRENCY_MAP } from "@/lib/constants";
+import { formatCurrency, getBudgetUsagePercent, cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -21,9 +21,11 @@ import type { ExpenseCategory } from "@/types/expense";
 export function BudgetView() {
   const expenses = useExpenseStore((s) => s.expenses);
   const budget = useExpenseStore((s) => s.budget);
+  const baseCurrency = useExpenseStore((s) => s.settings.baseCurrency);
   const setOverallBudget = useExpenseStore((s) => s.setOverallBudget);
   const setCategoryBudget = useExpenseStore((s) => s.setCategoryBudget);
   const hydrated = useExpenseStore((s) => s.hydrated);
+  const currencySymbol = CURRENCY_MAP[baseCurrency]?.symbol ?? "$";
 
   const monthSpent = useMemo(() => {
     const now = new Date();
@@ -41,7 +43,7 @@ export function BudgetView() {
     return { overall, byCat };
   }, [expenses]);
 
-  const overallPct = getBudgetProgress(monthSpent.overall, budget.overall);
+  const overallPct = getBudgetUsagePercent(monthSpent.overall, budget.overall);
   const categorySum = Object.values(budget.categories).reduce(
     (s, v) => s + (v ?? 0),
     0
@@ -77,21 +79,25 @@ export function BudgetView() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="max-w-xs space-y-2">
-            <Label htmlFor="overall-budget">Budget amount ($)</Label>
+            <Label htmlFor="overall-budget">
+              Budget amount ({currencySymbol})
+            </Label>
             <Input
               id="overall-budget"
               type="number"
               min="0"
               step="50"
               value={budget.overall}
-              onChange={(e) => setOverallBudget(Number(e.target.value) || 0)}
+              onChange={(e) =>
+                setOverallBudget(Math.max(0, Number(e.target.value) || 0))
+              }
             />
           </div>
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">
-                Spent {formatCurrency(monthSpent.overall)} of{" "}
-                {formatCurrency(budget.overall)}
+                Spent {formatCurrency(monthSpent.overall, baseCurrency)} of{" "}
+                {formatCurrency(budget.overall, baseCurrency)}
               </span>
               <span
                 className={cn(
@@ -125,7 +131,7 @@ export function BudgetView() {
                   budget.overall - monthSpent.overall < 0 && "text-destructive"
                 )}
               >
-                {formatCurrency(budget.overall - monthSpent.overall)}
+                {formatCurrency(budget.overall - monthSpent.overall, baseCurrency)}
               </span>
             </p>
           </div>
@@ -138,7 +144,7 @@ export function BudgetView() {
         <CardHeader>
           <CardTitle>Category budgets</CardTitle>
           <CardDescription>
-            Category limits sum to {formatCurrency(categorySum)}
+            Category limits sum to {formatCurrency(categorySum, baseCurrency)}
             {categorySum > budget.overall && (
               <span className="text-amber-600 dark:text-amber-400">
                 {" "}
@@ -152,7 +158,7 @@ export function BudgetView() {
             {CATEGORIES.map((c) => {
               const limit = budget.categories[c.value] ?? 0;
               const spent = monthSpent.byCat[c.value] ?? 0;
-              const pct = getBudgetProgress(spent, limit);
+              const pct = getBudgetUsagePercent(spent, limit);
               return (
                 <div
                   key={c.value}
@@ -167,7 +173,7 @@ export function BudgetView() {
                       <span className="text-sm font-medium">{c.label}</span>
                     </div>
                     <span className="text-xs text-muted-foreground tabular-nums">
-                      {formatCurrency(spent)} spent
+                      {formatCurrency(spent, baseCurrency)} spent
                     </span>
                   </div>
                   <div className="space-y-1.5">
@@ -179,19 +185,19 @@ export function BudgetView() {
                     </Label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                        $
+                        {currencySymbol}
                       </span>
                       <Input
                         id={`budget-${c.value}`}
                         type="number"
                         min="0"
                         step="10"
-                        className="pl-7"
+                        className="pl-8"
                         value={limit}
                         onChange={(e) =>
                           setCategoryBudget(
                             c.value,
-                            Number(e.target.value) || 0
+                            Math.max(0, Number(e.target.value) || 0)
                           )
                         }
                       />
